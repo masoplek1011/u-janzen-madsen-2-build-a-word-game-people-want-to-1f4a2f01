@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anagram Forge — a speed word game</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #171310; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #f3e9d8;
+    background: radial-gradient(1100px 600px at 50% -10%, #4a2410 0%, #171310 62%);
+  }
+  #app { max-width: 1120px; margin: 0 auto; padding: 14px 20px 20px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 52px; height: 52px; border-radius: 10px; display: grid; place-items: center;
+    background: linear-gradient(145deg, #ffb347, #ff7a1a); color: #241300;
+    font-size: 34px; font-weight: 900; box-shadow: 0 0 22px rgba(255, 122, 26, .45);
+  }
+  h1 { margin: 0; font-size: 30px; letter-spacing: 2px; color: #ffb347; }
+  .brand p { margin: 0; color: #c9b8a3; font-size: 14px; }
+  .hud { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+  .hud-box {
+    background: #2a2019; border: 1px solid #4a3524; border-radius: 10px;
+    padding: 6px 12px; min-width: 92px; text-align: center;
+  }
+  .hud-label { display: block; font-size: 11px; letter-spacing: 1.5px; color: #c9b8a3; text-transform: uppercase; }
+  .hud-box strong { font-size: 24px; color: #fff; }
+  .timer-box { min-width: 150px; }
+  .timer-bar { height: 8px; background: #171310; border-radius: 4px; margin-top: 4px; overflow: hidden; }
+  .timer-bar div { height: 100%; background: #ffb347; border-radius: 4px; transition: width .1s linear; }
+  .timer-bar div.low { background: #ff5347; }
+  .combo {
+    align-self: center; background: #ff7a1a; color: #241300; font-weight: 900;
+    padding: 8px 12px; border-radius: 999px; font-size: 16px;
+  }
+  .icon-btn {
+    background: #2a2019; color: #f3e9d8; border: 1px solid #4a3524; border-radius: 10px;
+    padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .play { display: grid; grid-template-columns: 1fr 300px; gap: 18px; margin-top: 16px; }
+  .board { background: rgba(42, 32, 25, .55); border: 1px solid #4a3524; border-radius: 14px; padding: 16px 18px; }
+  .message { margin: 0 0 12px; font-size: 17px; min-height: 24px; }
+  .message.good { color: #8fe388; }
+  .message.bad { color: #ff8a7a; }
+  .message.forge { color: #ffb347; font-weight: 800; }
+  .message.info { color: #c9b8a3; }
+  .word-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .slots { display: flex; gap: 8px; }
+  .slot {
+    width: 62px; height: 62px; border-radius: 10px; border: 2px dashed #6b543a;
+    background: #171310; color: #ffb347; font-size: 32px; font-weight: 900; cursor: pointer;
+  }
+  .slot.filled { border-style: solid; border-color: #ffb347; background: #2a2019; }
+  .preview { font-size: 15px; color: #c9b8a3; }
+  .preview strong { color: #ffb347; font-size: 19px; }
+  .rack { display: flex; gap: 10px; margin: 16px 0; flex-wrap: wrap; }
+  .tile {
+    width: 76px; height: 76px; border-radius: 12px; border: none; cursor: pointer;
+    background: linear-gradient(160deg, #fdf3da, #f0d9a8); color: #241a12;
+    box-shadow: 0 4px 0 #b98d4f, 0 6px 14px rgba(0, 0, 0, .45);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-family: inherit;
+  }
+  .tile:hover { transform: translateY(-3px); }
+  .tile-letter { font-size: 38px; font-weight: 900; line-height: 1; }
+  .tile-value { font-size: 13px; font-weight: 700; color: #8a6a2f; }
+  .tile.used { opacity: .28; box-shadow: none; cursor: default; transform: none; }
+  .shake { animation: shake .3s; }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  .big-btn {
+    background: linear-gradient(145deg, #ffb347, #ff7a1a); color: #241300; border: none;
+    border-radius: 10px; padding: 12px 22px; font: inherit; font-size: 17px; font-weight: 900;
+    letter-spacing: .5px; cursor: pointer; box-shadow: 0 4px 0 #a34d00;
+  }
+  .big-btn:active { transform: translateY(3px); box-shadow: none; }
+  .ghost-btn {
+    background: #2a2019; color: #f3e9d8; border: 1px solid #6b543a; border-radius: 10px;
+    padding: 12px 16px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .side { background: rgba(42, 32, 25, .55); border: 1px solid #4a3524; border-radius: 14px; padding: 14px 16px; }
+  .side h3 { margin: 0 0 10px; font-size: 14px; letter-spacing: 1.5px; color: #c9b8a3; }
+  .side h3 span { color: #ffb347; }
+  .empty-found { color: #c9b8a3; font-size: 14px; line-height: 1.5; margin: 0; }
+  .found { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; max-height: 190px; overflow: auto; }
+  .found li {
+    background: #171310; border: 1px solid #4a3524; border-radius: 8px;
+    padding: 6px 10px; font-size: 15px; font-weight: 700; display: flex; gap: 8px;
+  }
+  .found li b { color: #8fe388; }
+  .found li.forge-word { border-color: #ffb347; background: #3a2408; }
+  .found li.forge-word b { color: #ffb347; }
+  .side-stats { margin-top: 14px; border-top: 1px solid #4a3524; padding-top: 10px; display: grid; gap: 6px; }
+  .side-stats div { display: flex; justify-content: space-between; font-size: 14px; color: #c9b8a3; }
+  .side-stats strong { color: #fff; }
+  .forge-banner {
+    background: linear-gradient(90deg, #ff7a1a, #ffb347); color: #241300; font-weight: 900;
+    font-size: 19px; letter-spacing: 1px; text-align: center; border-radius: 10px;
+    padding: 10px; margin-bottom: 12px;
+  }
+  .panel {
+    background: rgba(42, 32, 25, .8); border: 1px solid #6b543a; border-radius: 16px;
+    padding: 22px 26px; margin-top: 16px;
+  }
+  .panel h2 { margin: 0 0 6px; font-size: 30px; letter-spacing: 2px; color: #ffb347; }
+  .panel .lede { font-size: 17px; line-height: 1.55; margin: 0 0 14px; }
+  .howto-cols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; }
+  .howto h3 { margin: 12px 0 6px; font-size: 14px; letter-spacing: 1.5px; color: #ffb347; }
+  .howto ol { margin: 0; padding-left: 22px; line-height: 1.6; font-size: 15px; }
+  .howto ol li { margin-bottom: 4px; }
+  .controls { font-size: 14px; line-height: 1.6; color: #e8dcc8; margin: 0; }
+  .howto table { border-collapse: collapse; font-size: 15px; }
+  .howto td { padding: 3px 12px 3px 0; }
+  .howto td:first-child { color: #ffb347; font-weight: 800; white-space: nowrap; }
+  .twist { background: #3a2408; border: 1px solid #ffb347; border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; }
+  .seed-line { font-size: 13px; color: #c9b8a3; }
+  .panel .big-btn { margin-top: 16px; }
+  .big-score { font-size: 52px; font-weight: 900; color: #ffb347; margin: 6px 0 12px; line-height: 1; }
+  .big-score span { font-size: 18px; color: #c9b8a3; font-weight: 600; }
+  .summary dl { margin: 0 0 6px; display: grid; gap: 8px; }
+  .summary dl div { display: flex; gap: 14px; font-size: 16px; }
+  .summary dt { color: #c9b8a3; min-width: 170px; }
+  .summary dd { margin: 0; font-weight: 700; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
